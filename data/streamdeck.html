@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreeTouchDeck Studio</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div id="full-app">
+        <!-- TOP NAVBAR -->
+        <div id="navbar">
+            <div class="logo-area">FreeTouchDeck Studio</div>
+            <div class="nav-actions">
+                <button id="refresh-btn" class="btn-primary"
+                    style="margin-right: 15px; border: 1px solid #3b82f6; background: rgba(59, 130, 246, 0.1);">Refresh
+                    Data</button>
+                <form method="post" action="/restart" id="form-restart" style="display:inline;">
+                    <button type="submit" class="btn-danger"
+                        onclick="return confirm('Restart ESP32? Unsaved changes will be lost!')">Restart Device</button>
+                </form>
+                <button id="save-btn" class="btn-success">Save Layout to ESP32</button>
+            </div>
+        </div>
+
+        <div id="main-content">
+            <!-- LEFT SIDEBAR: Pages -->
+            <div id="left-sidebar">
+                <div class="nav-section-title">Button Layouts</div>
+                <ul id="page-list">
+                    <li class="page-item active" data-page="homescreen" data-view="grid">Home Menu</li>
+                    <li class="page-item" data-page="menu1" data-view="grid">Menu 1</li>
+                    <li class="page-item" data-page="menu2" data-view="grid">Menu 2</li>
+                    <li class="page-item" data-page="menu3" data-view="grid">Menu 3</li>
+                    <li class="page-item" data-page="menu4" data-view="grid">Menu 4</li>
+                    <li class="page-item" data-page="menu5" data-view="grid">Menu 5</li>
+                </ul>
+
+                <div class="nav-section-title">Media & Content</div>
+                <ul id="page-list-media">
+                    <li class="page-item" data-page="iconstudio" data-view="icon">Icon Studio (Draw/Import)</li>
+                    <li class="page-item" data-page="filemanager" data-view="files">File Manager</li>
+                </ul>
+
+                <div class="nav-section-title">Hardware Config</div>
+                <ul id="page-list-hardware">
+                    <li class="page-item" data-page="settingswifi" data-view="wifi">WiFi Settings</li>
+                    <li class="page-item" data-page="settingsgeneral" data-view="general">General Settings</li>
+                    <li class="page-item" data-page="deviceinfo" data-view="info">Device Info</li>
+                </ul>
+            </div>
+
+            <!-- CENTER CANVAS -->
+            <div id="center-canvas">
+                <h2 id="current-page-title">Home Menu</h2>
+
+                <!-- VIEW: GRID -->
+                <div id="view-grid" class="view-panel">
+                    <div class="deck-container">
+                        <div class="deck-grid" id="deck-grid">
+                            <!-- Six buttons generated via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: ICON STUDIO -->
+                <div id="view-icon" class="view-panel hidden settings-card" style="max-width: 850px;">
+                    <h3>Pixel Art Studio & Importer</h3>
+                    <p class="help-text" style="padding:0 0 20px;">Draw a 75x75 icon or import any PC image. Black
+                        (#000000) becomes transparent on your device.</p>
+                    <div class="studio-layout">
+                        <div class="studio-tools">
+                            <h4>Tools</h4>
+                            <button class="tool-btn active" id="tool-pencil">Pencil</button>
+                            <button class="tool-btn" id="tool-eraser">Eraser</button>
+                            <button class="tool-btn" id="tool-clear">Clear</button>
+                            <h4 style="margin-top:20px;">Color</h4>
+                            <input type="color" id="studio-color" value="#3b82f6"
+                                style="width:100%; height:40px; border:none; background:none;">
+                            <h4 style="margin-top:20px;">Brush</h4>
+                            <input type="range" id="studio-size" min="1" max="5" value="2" style="width:100%;"> <span
+                                id="str-brush-val">2px</span>
+                        </div>
+                        <div class="studio-canvas-container">
+                            <canvas id="studio-canvas" width="75" height="75"></canvas>
+                        </div>
+                        <div class="studio-importer">
+                            <h4>Import PC Image</h4>
+                            <p class="help-text" style="padding:0; font-size:0.75rem;">JPG/PNG will be auto-scaled and
+                                cropped to 75x75 pixels.</p>
+                            <input type="file" id="import-file" accept="image/*" class="file-input"
+                                style="margin-top:10px;">
+
+                            <h4 style="margin-top:30px;">Flash & Save</h4>
+                            <input type="text" id="save-filename" value="custom_icon.bmp" placeholder="filename.bmp"
+                                style="width:100%; margin-bottom:10px;">
+                            <button id="btn-upload-bmp" class="btn-success" style="width:100%; padding: 12px 0;">Upload
+                                to Device</button>
+                            <p id="upload-status" class="success-text hidden">Flashed successfully!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: FILE MANAGER -->
+                <div id="view-files" class="view-panel hidden settings-card" style="max-width: 800px;">
+                    <h3>File Manager</h3>
+                    <p class="help-text" style="padding:0 0 20px;">Bulk upload native logos, backup JSON layouts, and
+                        clean up space.</p>
+
+                    <div style="display:flex; gap:30px;">
+                        <div style="flex:1;">
+                            <form id="form-upload-bmp" method="post" action="/upload" enctype="multipart/form-data"
+                                style="border: 1px dashed #475569; padding: 20px; border-radius: 12px; margin-bottom:20px;">
+                                <h4>Bulk Upload Logos (Standard .BMP)</h4>
+                                <p style="font-size:0.8rem; color:#94a3b8;">Upload strictly 24-bit .BMP files (75x75
+                                    pixels).</p>
+                                <input type="file" name="name" accept=".bmp" multiple class="file-input"
+                                    style="margin: 10px 0;">
+                                <button type="submit" class="btn-primary" style="width:100%;">Upload Images</button>
+                            </form>
+
+                            <form id="form-upload-json" method="post" action="/uploadJSON" enctype="multipart/form-data"
+                                style="border: 1px dashed #475569; padding: 20px; border-radius: 12px;">
+                                <h4>Restore Menu Layout (JSON Backup)</h4>
+                                <p style="font-size:0.8rem; color:#94a3b8;">Upload a previously saved backup file (e.g.
+                                    menu1.json).</p>
+                                <input type="file" name="name" accept=".json" class="file-input"
+                                    style="margin: 10px 0;">
+                                <button type="submit" class="btn-primary" style="width:100%;">Upload Config
+                                    JSON</button>
+                            </form>
+                        </div>
+
+                        <div style="flex:1;">
+                            <form id="form-delete-files" method="post" action="/editor"
+                                style="border: 1px solid #333; padding: 20px; border-radius: 12px; height: 100%; display:flex; flex-direction:column;">
+                                <h4 style="color:#ef4444;">Delete Orphan Files</h4>
+                                <p style="font-size:0.8rem; color:#94a3b8;">Select logos stored on the ESP32 to
+                                    permanently delete them.</p>
+                                <div id="delete-file-list"
+                                    style="flex:1; border: 1px solid #1f222b; background:#0f1115; border-radius:6px; padding:10px; overflow-y:auto; max-height:200px; margin:10px 0;">
+                                    Loading files...
+                                </div>
+                                <button type="submit" class="btn-danger" style="width:100%; margin-top:auto;"
+                                    onclick="return confirm('Are you sure you want to delete these files?')">Delete
+                                    Selected Files</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW: WIFI -->
+                <div id="view-wifi" class="view-panel hidden settings-card" style="max-width: 600px;">
+                    <h3>WiFi Connections</h3>
+                    <form id="form-wifi" method="post" action="/saveconfig">
+                        <input type="hidden" name="save" value="wifi">
+                        <div class="form-grid" style="margin-top:20px;">
+                            <div class="form-group"><label>WiFi SSID</label><input type="text" id="wifi-ssid"
+                                    name="ssid"></div>
+                            <div class="form-group"><label>WiFi Password</label><input type="password" id="wifi-pass"
+                                    name="password" autocomplete="new-password"></div>
+
+                            <div class="form-group"><label>WiFi Mode</label>
+                                <select id="wifi-mode" name="wifimode">
+                                    <option value="WIFI_STA">Station</option>
+                                    <option value="WIFI_AP">Access Point</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Hostname</label><input type="text" id="wifi-host"
+                                    name="wifihostname"></div>
+
+                            <div class="form-group"><label>Connection Attempts</label>
+                                <select id="wifi-attempts" name="attempts">
+                                    <option value="5">5</option>
+                                    <option value="10">10</option>
+                                    <option value="15">15</option>
+                                    <option value="20">20</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Attempt Delay (ms)</label>
+                                <select id="wifi-delay" name="attemptdelay">
+                                    <option value="100">100 ms</option>
+                                    <option value="500">500 ms</option>
+                                    <option value="1000">1000 ms</option>
+                                    <option value="2000">2000 ms</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn-success"
+                            style="width:100%; margin-top:30px; padding:12px;">Save WiFi Config</button>
+                    </form>
+                </div>
+
+                <!-- VIEW: GENERAL CONFIG -->
+                <div id="view-general" class="view-panel hidden settings-card"
+                    style="max-width: 700px; height: 100%; overflow-y:auto; padding-bottom: 50px;">
+                    <h3>General Device Settings</h3>
+                    <form id="form-general" method="post" action="/saveconfig">
+                        <input type="hidden" name="save" value="general">
+
+                        <h4 style="margin-top:20px;">UI Theme Colors</h4>
+                        <div class="form-grid">
+                            <div class="form-group"><label>Menu Button</label><input type="color" id="gen-menu"
+                                    name="menubuttoncolor"></div>
+                            <div class="form-group"><label>Function Button</label><input type="color" id="gen-func"
+                                    name="functionbuttoncolor"></div>
+                            <div class="form-group"><label>Latch Indicator</label><input type="color" id="gen-latch"
+                                    name="latchcolor"></div>
+                            <div class="form-group"><label>Background</label><input type="color" id="gen-bg"
+                                    name="background"></div>
+                        </div>
+
+                        <h4 style="margin-top:30px;">Deep Sleep</h4>
+                        <div class="form-grid">
+                            <div class="form-group"><label>Deep Sleep</label>
+                                <select id="gen-sleep" name="sleepenable">
+                                    <option value="true">Enabled</option>
+                                    <option value="false">Disabled</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Timer</label>
+                                <select id="gen-timer" name="sleeptimer">
+                                    <option value="10">10 Min</option>
+                                    <option value="20">20 Min</option>
+                                    <option value="30">30 Min</option>
+                                    <option value="60">60 Min</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <h4 style="margin-top:30px;">Sound & Helpers</h4>
+                        <div class="form-grid">
+                            <div class="form-group"><label>Beep on Touch</label>
+                                <select id="gen-beep" name="beep">
+                                    <option value="true">Enabled</option>
+                                    <option value="false">Disabled</option>
+                                </select>
+                            </div>
+                            <div class="form-group"><label>Helper Delay (ms)</label>
+                                <select id="gen-hdelay" name="helperdelay">
+                                    <option value="0">0</option>
+                                    <option value="100">100</option>
+                                    <option value="200">200</option>
+                                    <option value="500">500</option>
+                                    <option value="1000">1000</option>
+                                </select>
+                            </div>
+
+                            <div class="form-group"><label>Modifier 1</label><select id="gen-mod1" name="modifier1">
+                                    <option value="0">None</option>
+                                    <option value="128">CTRL</option>
+                                    <option value="129">SHIFT</option>
+                                    <option value="130">ALT</option>
+                                    <option value="131">GUI</option>
+                                </select></div>
+                            <div class="form-group"><label>Modifier 2</label><select id="gen-mod2" name="modifier2">
+                                    <option value="0">None</option>
+                                    <option value="128">CTRL</option>
+                                    <option value="129">SHIFT</option>
+                                    <option value="130">ALT</option>
+                                    <option value="131">GUI</option>
+                                </select></div>
+                            <div class="form-group"><label>Modifier 3</label><select id="gen-mod3" name="modifier3">
+                                    <option value="0">None</option>
+                                    <option value="128">CTRL</option>
+                                    <option value="129">SHIFT</option>
+                                    <option value="130">ALT</option>
+                                    <option value="131">GUI</option>
+                                </select></div>
+                        </div>
+                        <button type="submit" class="btn-success"
+                            style="width:100%; margin-top:30px; padding:12px;">Save General Config</button>
+                    </form>
+                </div>
+
+                <!-- VIEW: INFO -->
+                <div id="view-info" class="view-panel hidden settings-card" style="max-width: 600px;">
+                    <h3>Device Information</h3>
+                    <div id="info-content-box"
+                        style="margin-top:20px; line-height: 1.8; font-family: monospace; font-size:0.95rem; padding: 25px; background: #0f1115; border-radius: 8px; border:1px solid #2d313a; color:#cbd5e1;">
+                        Loading hardware data...
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT SIDEBAR: Actions Library & Icons -->
+            <div id="right-sidebar">
+                <div class="sidebar-tabs" style="display:flex; margin-bottom:15px; border-bottom:1px solid #333;">
+                    <button id="rs-tab-actions" class="rs-tab active"
+                        style="flex:1; background:none; border:none;  color:#fff; padding:10px; cursor:pointer; font-weight:600; border-bottom: 2px solid #3b82f6;">Actions</button>
+                    <button id="rs-tab-icons" class="rs-tab"
+                        style="flex:1; background:none; border:none; color:#a1a1aa; padding:10px; cursor:pointer; font-weight:600; border-bottom: 2px solid transparent;">Icons</button>
+                </div>
+
+                <div id="rs-content-actions">
+                    <p class="help-text">Drag actions to Canvas buttons</p>
+                    <div id="actions-library">
+                        <!-- Actions generated via JS -->
+                    </div>
+                </div>
+
+                <div id="rs-content-icons" class="hidden">
+                    <p class="help-text">Drag icons to Canvas buttons</p>
+                    <div id="icons-library" style="display:flex; flex-wrap:wrap; gap:12px; padding: 10px 5px;">
+                        <!-- Icons generated via JS -->
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM PANEL: Properties Inspector -->
+        <div id="bottom-panel" class="hidden">
+            <div class="inspector-header">
+                <h3>Property Inspector - Canvas Button <span id="inspect-btn-id">1</span></h3>
+                <button id="close-inspector">&times;</button>
+            </div>
+
+            <div class="inspector-body" id="inspector-body">
+                <!-- Select Image -->
+                <div class="prop-group">
+                    <label>Icon Image</label>
+                    <div style="display:flex; gap:15px; align-items: center;">
+                        <img id="prop-icon-preview" src="" width="56" height="56"
+                            style="border-radius:8px; background:#000; border:1px solid #333;">
+                        <select id="prop-image-select"></select>
+                    </div>
+                </div>
+
+                <div id="action-props-container">
+                    <div class="action-row">
+                        <label>Action 1</label>
+                        <select id="prop-action1-type" class="action-type-select"></select>
+                        <select id="prop-action1-val" class="action-val-select"></select>
+                    </div>
+                    <div class="action-row">
+                        <label>Action 2</label>
+                        <select id="prop-action2-type" class="action-type-select"></select>
+                        <select id="prop-action2-val" class="action-val-select"></select>
+                    </div>
+                    <div class="action-row">
+                        <label>Action 3</label>
+                        <select id="prop-action3-type" class="action-type-select"></select>
+                        <select id="prop-action3-val" class="action-val-select"></select>
+                    </div>
+
+                    <div class="prop-group" style="margin-top:15px; border-top: 1px solid #333; padding-top:15px;">
+                        <label style="color:#fff; cursor:pointer;">
+                            <input type="checkbox" id="prop-latch"> Enable Latch (Toggle State)
+                        </label>
+                        <div id="latch-logo-container" style="margin-top:10px; display:none;">
+                            <label style="margin-bottom:8px;">Latch Activation Icon</label>
+                            <select id="prop-latch-logo"></select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

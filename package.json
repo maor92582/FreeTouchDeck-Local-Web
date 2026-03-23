@@ -1,0 +1,13 @@
+{
+  "name": "freetouchdeck-local-web",
+  "version": "1.0.0",
+  "description": "Local proxy configurator for FreeTouchDeck",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.0",
+    "http-proxy-middleware": "^3.0.0"
+  }
+}

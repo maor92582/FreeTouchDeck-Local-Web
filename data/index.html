@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FreeTouchDeck Launcher</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #09090b, #18181b, #27272a);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            overflow: hidden;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 40px 50px;
+            border-radius: 20px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            text-align: center;
+            width: 100%;
+            max-width: 400px;
+            animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        h1 {
+            margin-top: 0;
+            font-size: 2.5rem;
+            letter-spacing: -1px;
+            text-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
+            color: #fff;
+        }
+
+        p {
+            color: #a1a1aa;
+            font-size: 0.95rem;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 25px;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 16px 20px;
+            color: white;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            outline: none;
+            text-align: center;
+        }
+
+        input:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.4);
+            background: rgba(0, 0, 0, 0.5);
+        }
+
+        button {
+            width: 100%;
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            border: none;
+            padding: 16px 0;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.5);
+            background: linear-gradient(135deg, #60a5fa, #3b82f6);
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>FreeTouch</h1>
+        <p>Enter the IPv4 address of your physical ESP32 device to connect to the local configurator proxy.</p>
+        <div class="input-group">
+            <input type="text" id="ipInput" value="192.168.1.215" placeholder="192.168.1.215" autocomplete="off"
+                spellcheck="false">
+        </div>
+        <button id="connectBtn" onclick="connectToESP()">Connect to Device</button>
+    </div>
+
+    <script>
+        async function connectToESP() {
+            const btn = document.getElementById('connectBtn');
+            const ip = document.getElementById('ipInput').value.trim();
+            if (!ip) return;
+
+            btn.innerHTML = 'Connecting...';
+            btn.style.opacity = '0.7';
+
+            try {
+                const res = await fetch('/api/set-ip', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ip: ip })
+                });
+
+                if (res.ok) {
+                    window.location.href = '/streamdeck.html';
+                } else {
+                    alert('Error setting IP');
+                    btn.innerHTML = 'Connect to Device';
+                    btn.style.opacity = '1';
+                }
+            } catch (e) {
+                alert('Connection error');
+                btn.innerHTML = 'Connect to Device';
+                btn.style.opacity = '1';
+            }
+        }
+
+        document.getElementById('ipInput').addEventListener('keydown', e => {
+            if (e.key === 'Enter') connectToESP();
+        });
+    </script>
+</body>
+
+</html>
